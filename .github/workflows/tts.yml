@@ -1,0 +1,25 @@
+name: tts
+on:
+  push:
+    branches: [ovoz-tts]
+    paths: [lines.txt]
+permissions:
+  contents: write
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install edge-tts
+      - run: |
+          mkdir -p out; i=0
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            for v in uz-UZ-SardorNeural uz-UZ-MadinaNeural; do
+              edge-tts --voice $v --rate=+8% --text "$line" --write-media out/${v}_$i.mp3
+            done
+            i=$((i+1))
+          done < lines.txt
+      - run: |
+          git config user.name tts-bot; git config user.email tts@bot
+          git add out; git commit -m "tts audio [skip ci]"; git push
